@@ -350,4 +350,130 @@ function renderPreview(rows) {
 convertBtn.addEventListener('click', async () => {
   if (!selectedFiles.length) return;
 
-  convertBtn.disabled = true
+  convertBtn.disabled = true;
+  convertBtn.textContent = 'Memproses PDF…';
+  setStatus('Menyiapkan pembacaan PDF…');
+
+  try {
+    const mergedRows = [];
+
+    for (let i = 0; i < selectedFiles.length; i++) {
+      const file = selectedFiles[i];
+      try {
+        const extractedText = await extractPdfText(file, i, selectedFiles.length);
+        const rows = parseDrpp(extractedText);
+
+        if (!rows.length) {
+          throw new Error('Tidak ada transaksi yang berhasil dibaca (kemungkinan hasil scan atau format berbeda).');
+        }
+
+        mergedRows.push(...rows);
+      } catch (fileError) {
+        throw new Error(`Gagal pada file "${file.name}": ${fileError.message}`);
+      }
+    }
+
+    extractedRows = mergedRows;
+    renderPreview(extractedRows);
+
+    const fileCountInfo = selectedFiles.length > 1
+      ? ` dari ${selectedFiles.length} file`
+      : '';
+    document.getElementById('resultSummary').textContent =
+      `${extractedRows.length} baris transaksi${fileCountInfo} berhasil diekstrak.`;
+    resultPanel.hidden = false;
+    setStatus('Ekstraksi selesai. Periksa tabel, lalu unduh Excel.', 'ok');
+  } catch (error) {
+    console.error(error);
+    setStatus(error.message || 'Gagal memproses PDF.');
+  } finally {
+    convertBtn.disabled = !selectedFiles.length;
+    convertBtn.innerHTML = 'Konversi ke Excel <span>→</span>';
+  }
+});
+
+downloadBtn.addEventListener('click', () => {
+  if (!extractedRows.length) return;
+
+  downloadBtn.disabled = true;
+  downloadBtn.textContent = 'Menyiapkan Excel…';
+
+  try {
+    const columns = [
+      { key: 'Nomor', label: 'Nomor' },
+      { key: 'Kode Kegiatan', label: 'Kode Kegiatan' },
+      { key: 'Kode Output', label: 'Kode Output' },
+      { key: 'Tgl', label: 'Tgl' },
+      { key: 'No Bukti', label: 'No Bukti' },
+      { key: 'Nama Penerima', label: 'Nama Penerima' },
+      { key: 'Keperluan', label: 'Keperluan' },
+      { key: 'NPWP', label: 'NPWP' },
+      { key: 'Akun', label: 'Akun' },
+      { key: 'Jumlah Kotor', label: 'Jumlah Kotor' }
+    ];
+
+    const data = extractedRows.map(row =>
+      columns.reduce((result, column) => {
+        result[column.label] = row[column.key] ?? '';
+        return result;
+      }, {})
+    );
+
+    const worksheet = XLSX.utils.json_to_sheet(data, {
+      header: columns.map(column => column.label)
+    });
+
+    const maxCaps = {
+      'Nomor': 28,
+      'Kode Kegiatan': 16,
+      'Kode Output': 14,
+      'Tgl': 14,
+      'No Bukti': 28,
+      'Nama Penerima': 36,
+      'Keperluan': 65,
+      'NPWP': 22,
+      'Akun': 12,
+      'Jumlah Kotor': 18
+    };
+
+    worksheet['!cols'] = columns.map(column => {
+      const headerLength = column.label.length;
+      const maxLength = data.reduce((max, row) =>
+        Math.max(max, String(row[column.label] ?? '').length), headerLength
+      );
+      return { wch: Math.min(Math.max(maxLength + 3, 12), maxCaps[column.key] || 40) };
+    });
+
+    const textKeys = new Set(['Nomor', 'Kode Kegiatan', 'Kode Output', 'No Bukti', 'NPWP', 'Akun']);
+    for (let rowIndex = 2; rowIndex <= data.length + 1; rowIndex++) {
+      columns.forEach((column, columnIndex) => {
+        const cellAddress = XLSX.utils.encode_cell({ r: rowIndex - 1, c: columnIndex });
+        const cell = worksheet[cellAddress];
+        if (!cell) return;
+
+        if (textKeys.has(column.key)) {
+          cell.t = 's';
+          cell.v = String(cell.v);
+        } else if (column.key === 'Jumlah Kotor' && /^\d+(\.\d+)?$/.test(String(cell.v))) {
+          cell.t = 'n';
+          cell.z = '#,##0';
+        }
+      });
+    }
+
+    worksheet['!autofilter'] = {
+      ref: `A1:${XLSX.utils.encode_col(columns.length - 1)}${data.length + 1}`
+    };
+    worksheet['!freeze'] = { xSplit: 0, ySplit: 1 };
+
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, 'Data DRPP');
+    XLSX.writeFile(workbook, selectedFileName || 'hasil-konversi-drpp.xlsx');
+  } catch (error) {
+    console.error(error);
+    setStatus(error.message || 'Gagal membuat file Excel.');
+  } finally {
+    downloadBtn.disabled = false;
+    downloadBtn.textContent = '↓ Unduh Excel (.xlsx)';
+  }
+});
