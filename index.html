@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Konverter PDF DRPP ke Excel yang berjalan langsung di browser." />
+  <title>Konverter DRPP ke Excel</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="container">
+    <header class="header">
+      <div class="brand-mark">D</div>
+      <div>
+        <h1>Konverter DRPP</h1>
+        <p>Ubah data bukti pengeluaran PDF menjadi Excel.</p>
+      </div>
+    </header>
+
+    <section class="panel upload-panel">
+      <div class="section-heading">
+        <div><h2>Upload dokumen</h2><p>Pilih file DRPP dalam format PDF.</p></div>
+        <span class="step">01</span>
+      </div>
+
+      <label class="dropzone" id="dropzone" for="pdfFile">
+        <input type="file" id="pdfFile" accept="application/pdf,.pdf" multiple />
+        <span class="upload-icon">↑</span>
+        <strong id="fileTitle">Pilih atau tarik file PDF ke sini</strong>
+        <small id="fileInfo">Maksimal 25 MB · PDF berbasis teks</small>
+      </label>
+
+      <button class="primary-button" id="convertBtn" disabled>
+        Konversi ke Excel <span>→</span>
+      </button>
+
+      <p class="notice">Data yang diambil berasal dari bagian <b>Bukti Pengeluaran</b>. Halaman lampiran COA tidak ikut diproses.</p>
+      <p class="privacy-note">PDF diproses langsung di browser. File tidak diunggah ke server.</p>
+      <div class="status" id="status" role="status" aria-live="polite"></div>
+    </section>
+
+    <section class="panel result-panel" id="resultPanel" hidden>
+      <div class="section-heading result-heading">
+        <div><h2>Hasil ekstraksi</h2><p id="resultSummary">Data transaksi berhasil dibaca.</p></div>
+        <span class="success-mark">✓</span>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Nomor</th><th>Kode Kegiatan</th><th>Kode Output</th><th>Tgl</th><th>No Bukti</th><th>Nama Penerima</th>
+              <th>Keperluan</th><th>NPWP</th><th>Akun</th><th>Jumlah Kotor</th>
+            </tr>
+          </thead>
+          <tbody id="previewBody"></tbody>
+        </table>
+      </div>
+
+      <div class="result-footer">
+        <span>Periksa hasil sebelum mengunduh file.</span>
+        <button class="download-button" id="downloadBtn">↓ Unduh Excel (.xlsx)</button>
+      </div>
+    </section>
+
+    <footer>Konversi dilakukan secara lokal di browser Anda.</footer>
+  </main>
+
+  <!-- Library berjalan di browser; tidak memerlukan backend/server. -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
