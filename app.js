@@ -4,9 +4,6 @@ const convertBtn = document.getElementById('convertBtn');
 const downloadBtn = document.getElementById('downloadBtn');
 const statusBox = document.getElementById('status');
 const resultPanel = document.getElementById('resultPanel');
-const COUNTER_API =
-  'https://api.counterapi.dev/v2/luck-nutss-team-6645/konverter-drpp';
-const COUNTER_API_KEY = 'ut_uTlLfF9m3t625IT9fgKoWhSlTnGVikvws3geenc4';
 
 let selectedFiles = [];
 let extractedRows = [];
@@ -18,25 +15,20 @@ pdfjsLib.GlobalWorkerOptions.workerSrc =
   'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
 async function incrementUsageCounter() {
-  try {
-    const response = await fetch(`${COUNTER_API}/up`, {
-      method: 'GET',
-      headers: {
-        'Authorization': `Bearer ${COUNTER_API_KEY}`
+ counterApi.increment(
+    'konversi-drpp',
+    'successful-conversion',
+    'sbps01.github.io',
+    {},
+    function(err, res) {
+      if (err) {
+        console.error('Counter gagal:', err);
+        return;
       }
-    });
 
-    if (!response.ok) {
-      throw new Error(`HTTP Error: ${response.status}`);
+      // console.log('Counter berhasil:', res.value);
     }
-
-    const data = await response.json();
-
-    console.log('Counter berhasil diperbarui:', data);
-
-  } catch (error) {
-    console.error('Counter gagal:', error);
-  }
+  );
 }
 
 function setStatus(message, type = '') {
