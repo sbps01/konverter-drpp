@@ -4,6 +4,9 @@ const convertBtn = document.getElementById('convertBtn');
 const downloadBtn = document.getElementById('downloadBtn');
 const statusBox = document.getElementById('status');
 const resultPanel = document.getElementById('resultPanel');
+const COUNTER_API =
+  'https://api.counterapi.dev/v2/luck-nutss-team-6645/konverter-drpp';
+const COUNTER_API_KEY = 'ut_uTlLfF9m3t625IT9fgKoWhSlTnGVikvws3geenc4';
 
 let selectedFiles = [];
 let extractedRows = [];
@@ -13,6 +16,28 @@ const MAX_FILE_SIZE = 25 * 1024 * 1024;
 
 pdfjsLib.GlobalWorkerOptions.workerSrc =
   'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+async function incrementUsageCounter() {
+  try {
+    const response = await fetch(`${COUNTER_API}/up`, {
+      method: 'GET',
+      headers: {
+        'Authorization': `Bearer ${COUNTER_API_KEY}`
+      }
+    });
+
+    if (!response.ok) {
+      throw new Error(`HTTP Error: ${response.status}`);
+    }
+
+    const data = await response.json();
+
+    console.log('Counter berhasil diperbarui:', data);
+
+  } catch (error) {
+    console.error('Counter gagal:', error);
+  }
+}
 
 function setStatus(message, type = '') {
   statusBox.textContent = message;
@@ -383,6 +408,7 @@ convertBtn.addEventListener('click', async () => {
       `${extractedRows.length} baris transaksi${fileCountInfo} berhasil diekstrak.`;
     resultPanel.hidden = false;
     setStatus('Ekstraksi selesai. Periksa tabel, lalu unduh Excel.', 'ok');
+    await incrementUsageCounter();
   } catch (error) {
     console.error(error);
     setStatus(error.message || 'Gagal memproses PDF.');
