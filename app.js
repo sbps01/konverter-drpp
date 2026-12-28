@@ -15,20 +15,9 @@ pdfjsLib.GlobalWorkerOptions.workerSrc =
   'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
 async function incrementUsageCounter() {
- counterApi.increment(
-    'konversi-drpp',
-    'successful-conversion',
-    'sbps01.github.io',
-    {},
-    function(err, res) {
-      if (err) {
-        console.error('Counter gagal:', err);
-        return;
-      }
-
-      // console.log('Counter berhasil:', res.value);
-    }
-  );
+ fetch('https://countapi.mileshilliard.com/api/v1/hit/konv-drpp')
+  .then(res => res.json())
+  .then(data => console.log('This page has ' + data.value + ' visits!'));
 }
 
 function setStatus(message, type = '') {
